@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<style>body{margin:0}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Einkaufsrechner</title>
+<style>
+/* Layout: Liste mit Plus/Minus, Summe unten fixiert */
+:root{--bg:#f3f6f5;--card:#fff;--fg:#14221f;--mut:#5b6c68;--line:#d8e1de;--acc:#0b6e5a;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1715;--card:#18231f;--fg:#eaf2ef;--mut:#9bb0aa;--line:#2b3a35;--acc:#4fd1b0;--on:#062119;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1715;--card:#18231f;--fg:#eaf2ef;--mut:#9bb0aa;--line:#2b3a35;--acc:#4fd1b0;--on:#062119;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding-block:20px 150px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:24px;margin:0 0 16px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.n{flex:1;min-width:0}.n small{display:block;color:var(--mut)}
+button{font:inherit;cursor:pointer;touch-action:manipulation;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;min-width:44px;height:44px}
+input{font:inherit;width:52px;height:42px;text-align:center;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--acc);color:var(--on);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+footer div{max-width:448px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+output{display:block;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+<main><h1>Einkaufsrechner</h1><ul id="liste"></ul></main>
+<footer><div><span>Gesamtwert<output id="summe"></output></span><button id="leer">Zurücksetzen</button></div></footer>
+<script>
+const produkte=["Powerade","Fuzetea","Wasser","Multi","Crispy","Schnitzel","Nuggets"];
+const preise=[19.62,15.46,11.35,23.79,17.50,25,25];
+const euro=c=>(c/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+let mengen=produkte.map(()=>0);
+try{const s=JSON.parse(localStorage.getItem("mengen"));if(Array.isArray(s))mengen=produkte.map((_,i)=>s[i]|0)}catch(e){}
+const felder=produkte.map((p,i)=>{
+  const li=document.createElement("li");
+  li.innerHTML=`<span class="n">${p}<small>${euro(Math.round(preise[i]*100))}</small></span><button aria-label="${p} weniger">−</button><input id="m${i}" inputmode="numeric" aria-label="Menge ${p}"><button aria-label="${p} mehr">+</button>`;
+  const [minus,plus]=li.querySelectorAll("button"),feld=li.querySelector("input");
+  minus.onclick=()=>setze(i,mengen[i]-1);
+  plus.onclick=()=>setze(i,mengen[i]+1);
+  feld.oninput=()=>setze(i,parseInt(feld.value.replace(/\D/g,""),10)||0);
+  feld.onfocus=()=>feld.select();
+  document.getElementById("liste").append(li);
+  return feld;
+});
+function zeige(){
+  felder.forEach((f,i)=>f.value=mengen[i]);
+  document.getElementById("summe").textContent=euro(mengen.reduce((s,m,i)=>s+m*Math.round(preise[i]*100),0));
+  try{localStorage.setItem("mengen",JSON.stringify(mengen))}catch(e){}
+}
+function setze(i,m){mengen[i]=Math.min(999,Math.max(0,m));zeige()}
+document.getElementById("leer").onclick=()=>{mengen.fill(0);zeige()};
+zeige();
+</script>
